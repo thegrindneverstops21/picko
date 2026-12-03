@@ -1,0 +1,16 @@
+import {createContext, useContext, type ReactNode} from 'react';
+import {useAppSelector} from '../store/hooks';
+import {themes, type Theme} from './themes';
+import {DEFAULT_THEME_ID} from './themeIds';
+
+const ThemeContext = createContext<Theme>(themes[DEFAULT_THEME_ID]);
+
+export function ThemeProvider({children}: {children: ReactNode}) {
+    const themeId = useAppSelector((state) => state.preferences.themeId);
+    const theme = themes[themeId] ?? themes[DEFAULT_THEME_ID];
+    return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme(): Theme {
+    return useContext(ThemeContext);
+}
