@@ -7,7 +7,7 @@ const ThemeContext = createContext<Theme>(themes[DEFAULT_THEME_ID]);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const themeId = useAppSelector((state) => state.preferences.themeId);
-  const theme = themes['sunshine'] ?? themes[DEFAULT_THEME_ID];
+  const theme = themes[themeId] ?? themes[DEFAULT_THEME_ID];
   return (
     <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
   );

@@ -42,7 +42,7 @@ export function HydrationGate({
         />
       ) : (
         <>
-          <AppText variant="heading">Couldn't load your lists</AppText>
+          <AppText variant="heading">Couldn&apos;t load your lists</AppText>
           <AppText secondary style={styles.message}>
             {hydration.message}
           </AppText>
