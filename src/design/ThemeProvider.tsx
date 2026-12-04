@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { useAppSelector } from "../store/hooks";
+import { useAppSelector } from "../store/hook";
 import { themes, type Theme } from "./theme";
 import { DEFAULT_THEME_ID } from "./themeIds";
 
