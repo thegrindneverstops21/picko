@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { hydrated } from "../../persistence/actions";
+import { hydrated } from "../../persistence/action";
 
 export type HydrationFailureKind = "read-error" | "corrupt" | "newer-version";
 
