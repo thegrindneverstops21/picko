@@ -19,10 +19,11 @@ function serializeState(state: RootState): string {
   const data: PersistedData = {
     categories: state.categories,
     preferences: state.preferences,
+    lists: state.lists,
+    items: state.items,
   };
   return serializeEnvelope(CURRENT_VERSION, data);
 }
-
 export function createPersistence(
   adapter: StorageAdapter,
   onResult: (error: Error | null) => void,
