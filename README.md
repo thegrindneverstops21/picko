@@ -1,56 +1,45 @@
-# Welcome to your Expo app 👋
+# Picko
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Picko is an offline-first Android shopping list for the CodeTribe React Native Task 4 assessment.
 
-## Get started
+## Develop on Windows
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Use Node.js compatible with Expo SDK 58, npm, and an Android device or emulator.
 
 ```bash
-npm run reset-project
+npm ci
+npx expo start --android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Expo Router opens the default list from `app/index.tsx`. The screen reads normalized Redux Toolkit entities through selectors and sends input through typed commands. AsyncStorage saves versioned snapshots under `picko:state` after hydration. Writes are serialized and retried through the save banner. Closing the app abruptly before a write finishes can lose the latest change. Corrupt data requires explicit recovery, and newer-format data is preserved.
 
-### Other setup steps
+## Use the list
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+- Tap **Add item**, enter a name and quantity, then tap **Add to list**. Names allow up to 60 characters after trimming and collapsing spaces. Quantities are whole numbers from 1 to 999.
+- Use **+** or **−** to change quantity, or use the pencil to edit the name and quantity together.
+- Tap the checkbox to mark the entry as picked. Tap it again to unpick it. The progress bar counts entries.
+- Use the trash button to delete. **Undo** restores the deletions shown in the banner for five seconds. Consecutive deletes within that window can be undone together.
+- If saving fails, use **Retry saving** before closing the app.
 
-## Learn more
+## Verify
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm run typecheck
+npm run lint
+npm test -- --runInBand
+npx expo-doctor
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Jest covers command validation, restore behavior, storage and the main list flow through a real Redux store. Sprint 2 verification passed TypeScript, direct ESLint, 15 Jest tests, all 20 Expo Doctor checks, and an Android Hermes bundle export. Physical Android testing and APK verification are pending.
 
-## Join the community
+## Build a standalone Android APK
 
-Join our community of developers creating universal apps.
+With an Expo account and Android signing configured:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+Install the resulting APK on Android. With Metro stopped and airplane mode on, open the app and exercise add, edit, quantity, check, delete and undo. Force-stop and relaunch to confirm the latest saved data returns. Check that the keyboard leaves the sheet controls reachable and that TalkBack announces the controls and checkbox state.
+
+This Sprint 2 build covers the default list. Multiple lists, categories, shopping modes and trip history are later gates.
