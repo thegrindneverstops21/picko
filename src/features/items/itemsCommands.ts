@@ -6,6 +6,7 @@ import {
   itemAdded,
   itemDeleted,
   itemEdited,
+  itemRestored,
   purchasedSet,
   quantitySet,
   type ShoppingItem,
@@ -92,7 +93,7 @@ export const changeQuantity =
     const item = getState().items.entities[id];
     if (!item) return;
     const quantity = item.quantity + delta;
-    if (quantity < 1 || quantity > MAX_QUANTITY) return;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return;
     dispatch(quantitySet({ id, quantity, updatedAt: nowIso() }));
   };
 
@@ -112,4 +113,22 @@ export const deleteItem =
     if (!item) return null;
     dispatch(itemDeleted(id));
     return item;
+  };
+
+export const restoreItem =
+  (item: ShoppingItem): Command<CommandResult> =>
+  (dispatch, getState) => {
+    const { items, lists, categories } = getState();
+    if (!lists.entities[item.listId])
+      return { ok: false, error: "That list no longer exists." };
+    if (items.entities[item.id])
+      return { ok: false, error: "That item is already on the list." };
+
+    dispatch(itemRestored({
+      ...item,
+      categoryId: categories.entities[item.categoryId]
+        ? item.categoryId
+        : OTHER_CATEGORY_ID,
+    }));
+    return { ok: true, name: item.name };
   };
