@@ -6,6 +6,7 @@ import {
 } from "@expo-google-fonts/outfit";
 import { Stack } from "expo-router";
 import { useCallback, useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Provider } from "react-redux";
 import { HydrationGate } from "../src/components/feedback/HydrationGate";
 import { ThemeProvider } from "../src/design/ThemeProvider";
@@ -41,14 +42,16 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <Provider store={store}>
-      <PersistenceContext.Provider value={{ retry: persistence.retry }}>
-        <ThemeProvider>
-          <HydrationGate onRetry={() => void hydrate()} onReset={reset}>
-            <Stack screenOptions={{ headerShown: false }} />
-          </HydrationGate>
-        </ThemeProvider>
-      </PersistenceContext.Provider>
-    </Provider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Provider store={store}>
+        <PersistenceContext.Provider value={{ retry: persistence.retry }}>
+          <ThemeProvider>
+            <HydrationGate onRetry={() => void hydrate()} onReset={reset}>
+              <Stack screenOptions={{ headerShown: false }} />
+            </HydrationGate>
+          </ThemeProvider>
+        </PersistenceContext.Provider>
+      </Provider>
+    </GestureHandlerRootView>
   );
 }

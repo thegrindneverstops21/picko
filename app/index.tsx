@@ -1,1 +1,1 @@
-export { default } from "../src/screens/PlanScreen";
+export { default } from "../src/screens/HomeScreen";
