@@ -2,6 +2,7 @@ import {
   createEntityAdapter,
   createSlice,
   type EntityState,
+  type PayloadAction,
 } from "@reduxjs/toolkit";
 
 export type CategoryColorToken = "primary" | "accent" | "support";
@@ -14,7 +15,7 @@ export interface Category {
   isCustom: boolean;
 }
 
-export type CategoriesState = EntityState<Category, string>;
+export type CategoriesState = EntityState<Category, string> & { overrides: Record<string, string> };
 
 export const OTHER_CATEGORY_ID = "cat_other";
 
@@ -102,9 +103,10 @@ const categoriesAdapter = createEntityAdapter<Category>();
 
 export function buildCategoriesState(
   categories: readonly Category[],
+  overrides: Record<string, string> = {},
 ): CategoriesState {
   return categoriesAdapter.setAll(
-    categoriesAdapter.getInitialState(),
+    categoriesAdapter.getInitialState({ overrides }),
     categories,
   );
 }
@@ -112,8 +114,23 @@ export function buildCategoriesState(
 const categoriesSlice = createSlice({
   name: "categories",
   initialState: buildCategoriesState(DEFAULT_CATEGORIES),
-  reducers: {},
+  reducers: {
+    categorySaved(state, { payload }: PayloadAction<Category>) {
+      categoriesAdapter.setOne(state, payload);
+    },
+    categoryRemoved(state, { payload }: PayloadAction<string>) {
+      categoriesAdapter.removeOne(state, payload);
+      for (const key of Object.keys(state.overrides)) {
+        if (state.overrides[key] === payload) delete state.overrides[key];
+      }
+    },
+    categoryRemembered(state, { payload }: PayloadAction<{ name: string; id: string }>) {
+      state.overrides[payload.name] = payload.id;
+    },
+  },
 });
+
+export const { categorySaved, categoryRemoved, categoryRemembered } = categoriesSlice.actions;
 
 export const categorySelectors = categoriesAdapter.getSelectors(
   (state: { categories: CategoriesState }) => state.categories,
