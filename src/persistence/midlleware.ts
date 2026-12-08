@@ -21,6 +21,8 @@ function serializeState(state: RootState): string {
     preferences: state.preferences,
     lists: state.lists,
     items: state.items,
+    trips: state.trips,
+    favourites: state.favourites,
   };
   return serializeEnvelope(CURRENT_VERSION, data);
 }

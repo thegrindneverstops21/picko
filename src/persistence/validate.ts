@@ -26,6 +26,8 @@ import {
 } from "../features/preferences/preferencesSlice";
 import { isThemeId } from "../design/themeIds";
 import { isRecord } from "../utils/guards";
+import { productKey, type Favourite } from "../features/trips/pickAgain";
+import type { ShoppingTrip } from "../features/trips/tripsSlice";
 import type { PersistedData } from "./persistedTypes";
 
 const COLOR_TOKENS: readonly string[] = ["primary", "accent", "support"];
@@ -166,6 +168,23 @@ function sanitizeItems(
   return buildItemsState(items);
 }
 
+function isFavourite(item: unknown): item is Favourite {
+  return isRecord(item) && typeof item.name === "string" && validateName(item.name).ok &&
+    isValidQuantity(item.quantity) && typeof item.categoryName === "string";
+}
+
+function isTrip(value: unknown): value is ShoppingTrip {
+  if (!isRecord(value) || !Array.isArray(value.items) || value.items.length === 0) return false;
+  return isNonEmptyString(value.id) && isNonEmptyString(value.sourceListId) &&
+    isNonEmptyString(value.listName) && typeof value.accentId === "string" &&
+    typeof value.iconId === "string" && typeof value.startedAt === "string" &&
+    typeof value.completedAt === "string" && Number.isFinite(Date.parse(value.completedAt)) &&
+    value.items.every((item: unknown) => isRecord(item) &&
+      typeof item.name === "string" && validateName(item.name).ok &&
+      isValidQuantity(item.quantity) && typeof item.categoryName === "string" &&
+      typeof item.purchased === "boolean");
+}
+
 export function parsePersistedData(raw: unknown): PersistedData | null {
   if (!isRecord(raw)) return null;
   const categories = sanitizeCategories(raw.categories);
@@ -175,5 +194,7 @@ export function parsePersistedData(raw: unknown): PersistedData | null {
     preferences: sanitizePreferences(raw.preferences),
     lists,
     items: sanitizeItems(raw.items, lists, categories),
+    favourites: Array.isArray(raw.favourites) ? [...new Map(raw.favourites.filter(isFavourite).map((entry) => [productKey(entry.name), entry])).values()] : [],
+    trips: Array.isArray(raw.trips) ? [...new Map(raw.trips.filter(isTrip).map((trip) => [trip.id, trip])).values()] : [],
   };
 }
