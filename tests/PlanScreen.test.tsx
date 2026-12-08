@@ -8,6 +8,11 @@ import { hydrateStore } from "../src/persistence/hydration";
 import PlanScreen from "../src/screens/PlanScreen";
 import { createAppStore } from "../src/store/store";
 
+jest.mock("react-native-gesture-handler/ReanimatedSwipeable", () => ({
+  __esModule: true,
+  default: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 it("adds, edits, checks, deletes and restores a row through the real store", async () => {
   const values = new Map<string, string>();
   const adapter = {
@@ -18,16 +23,17 @@ it("adds, edits, checks, deletes and restores a row through the real store", asy
   const { store, persistence } = createAppStore(adapter);
   await hydrateStore(store.dispatch, adapter);
 
-  await render(
+  const view = (mode: "plan" | "shop") => (
     <Provider store={store}>
       <SafeAreaProvider initialMetrics={{
         frame: { x: 0, y: 0, width: 360, height: 800 },
         insets: { top: 0, right: 0, bottom: 0, left: 0 },
       }}>
-        <ThemeProvider><PlanScreen /></ThemeProvider>
+        <ThemeProvider><PlanScreen mode={mode} /></ThemeProvider>
       </SafeAreaProvider>
-    </Provider>,
+    </Provider>
   );
+  const { rerender } = await render(view("plan"));
   const press = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
   await press("Add item");
   await press("Add to list");
@@ -43,6 +49,14 @@ it("adds, edits, checks, deletes and restores a row through the real store", asy
   expect(checkbox()).toBeChecked();
   await press("Delete Oat milk");
   expect(screen.queryByRole("checkbox")).toBeNull();
+  await press("Undo");
+  expect(checkbox()).toBeChecked();
+
+  await rerender(view("shop"));
+  expect(screen.getByRole("header", { name: "Picked" })).toBeVisible();
+  expect(checkbox()).toBeChecked();
+  await fireEvent.press(checkbox());
+  expect(checkbox()).not.toBeChecked();
   await press("Undo");
   expect(checkbox()).toBeChecked();
 
