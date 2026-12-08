@@ -6,7 +6,7 @@ import {
 } from "@reduxjs/toolkit";
 
 import { categoryRemoved, OTHER_CATEGORY_ID } from "../categories/categoriesSlice";
-import { listDeleted } from "../lists/listsSlice";
+import { listCopied, listDeleted } from "../lists/listsSlice";
 
 export interface ShoppingItem {
   id: string;
@@ -81,6 +81,19 @@ const itemsSlice = createSlice({
       item.purchasedAt = action.payload.purchased ? action.payload.at : null;
       item.updatedAt = action.payload.at;
     },
+    listItemsAdded(state, { payload }: PayloadAction<ShoppingItem[]>) {
+      itemsAdapter.addMany(state, payload);
+    },
+    listPrepared(state, { payload }: PayloadAction<{ listId: string; carry: boolean; at: string }>) {
+      const picked = state.ids.filter((id) => state.entities[id].listId === payload.listId && state.entities[id].purchased);
+      if (payload.carry) {
+        itemsAdapter.removeMany(state, picked);
+        return;
+      }
+      for (const id of picked) {
+        itemsAdapter.updateOne(state, { id, changes: { purchased: false, purchasedAt: null, updatedAt: payload.at } });
+      }
+    },
     itemsMerged(state, { payload }: PayloadAction<{ id: string; sourceId?: string; quantity: number; at: string }>) {
       itemsAdapter.updateOne(state, { id: payload.id, changes: { quantity: payload.quantity, updatedAt: payload.at } });
       if (payload.sourceId) itemsAdapter.removeOne(state, payload.sourceId);
@@ -95,6 +108,7 @@ const itemsSlice = createSlice({
         if (state.entities[id].categoryId === payload) state.entities[id].categoryId = OTHER_CATEGORY_ID;
       }
     });
+    builder.addCase(listCopied, (state, { payload }) => { itemsAdapter.addMany(state, payload.items); });
     builder.addCase(listDeleted, (state, { payload }) => {
       const removed = state.ids.filter((id) => state.entities[id].listId === payload);
       itemsAdapter.removeMany(state, removed);
@@ -110,5 +124,7 @@ export const {
   purchasedSet,
   itemDeleted,
   itemsMerged,
+  listItemsAdded,
+  listPrepared,
 } = itemsSlice.actions;
 export default itemsSlice.reducer;
