@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from "react";
-import { FlatList, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SectionList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmptyState } from "../components/feedback/EmptyState";
 import { SaveErrorBanner } from "../components/feedback/SaveErrorBanner";
@@ -7,6 +7,9 @@ import { Snackbar, type SnackbarMessage } from "../components/feedback/Snackbar"
 import { ItemSheet } from "../components/items/ItemSheet";
 import { ProgressHeader } from "../components/items/ProgressHeader";
 import { ShoppingItemRow } from "../components/items/ShoppingItemRow";
+import { categorySelectors } from "../features/categories/categoriesSlice";
+import { AppText } from "../components/ui/AppText";
+import { openList, startShopping } from "../features/lists/listCommands";
 import { AppButton } from "../components/ui/AppButton";
 import { useTheme } from "../design/ThemeProvider";
 import { spacing } from "../design/tokens";
@@ -17,6 +20,7 @@ import {
   editItem,
   restoreItem,
   toggleItem,
+  undoToggle,
   type ItemInput,
 } from "../features/items/itemsCommands";
 import type { ShoppingItem } from "../features/items/itemsSlice";
@@ -24,12 +28,24 @@ import { selectItemsByList, selectProgress } from "../features/items/selectors";
 import { DEFAULT_LIST_ID } from "../features/lists/listsSlice";
 import { useAppDispatch, useAppSelector } from "../store/hook";
 
-export default function PlanScreen({ listId = DEFAULT_LIST_ID }: { listId?: string }) {
+export default function PlanScreen({
+  listId = DEFAULT_LIST_ID, mode = "plan", onHome, onModeChange,
+}: {
+  listId?: string;
+  mode?: "plan" | "shop";
+  onHome?: () => void;
+  onModeChange?: (mode: "plan" | "shop") => void;
+}) {
   const { colors } = useTheme();
   const dispatch = useAppDispatch();
   const list = useAppSelector((state) => state.lists.entities[listId]);
   const items = useAppSelector((state) => selectItemsByList(state, listId));
+  const categories = useAppSelector(categorySelectors.selectAll);
   const progress = useAppSelector((state) => selectProgress(state, listId));
+  useEffect(() => {
+    dispatch(openList(listId));
+  }, [dispatch, listId]);
+
   const [editor, setEditor] = useState<ShoppingItem | "new" | null>(null);
   const [message, setMessage] = useState<SnackbarMessage | null>(null);
   const messageId = useRef(0);
@@ -66,26 +82,44 @@ export default function PlanScreen({ listId = DEFAULT_LIST_ID }: { listId?: stri
   const save = (input: ItemInput) => {
     const result = dispatch(editing ? editItem(editing.id, input) : addItem(listId, input));
     if (result.ok && pendingDeletes.current.length === 0) {
-      notify(editing ? `Updated ${result.name}` : `Added ${result.name}`);
+      notify(result.merged ? `Combined with ${result.name}` : editing ? `Updated ${result.name}` : `Added ${result.name}`);
     }
     return result;
   };
 
+  const purchased = mode === "shop" ? items.filter((item) => item.purchased) : [];
+  const groups = categories.map((category) => ({
+    key: category.id,
+    title: category.name,
+    data: items.filter((item) => item.categoryId === category.id && (mode === "plan" || !item.purchased)),
+  })).filter((group) => group.data.length);
+  if (purchased.length) groups.push({ key: "purchased", title: "Picked", data: purchased });
+
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <SaveErrorBanner />
+      {onHome && <AppButton label="Home" variant="secondary" onPress={onHome} />}
       {list ? (
         <>
-          <ProgressHeader title={list.name} {...progress} />
-          <FlatList
-            data={items}
+          <ProgressHeader title={onModeChange ? `${mode === "shop" ? "Shop" : "Plan"} ? ${list.name}` : list.name} {...progress} />
+          <SectionList
+            sections={groups}
+            renderSectionHeader={({ section }) => <AppText variant="label" accessibilityRole="header">{section.title}</AppText>}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.items}
             ListEmptyComponent={<EmptyState title="Your list is empty" message="Add an item to get started." />}
             renderItem={({ item }) => (
               <ShoppingItemRow
                 item={item}
-                onToggle={(id) => dispatch(toggleItem(id))}
+                swipe={Boolean(onModeChange)}
+                onToggle={(id) => {
+                  const toggled = dispatch(toggleItem(id));
+                  if (!toggled || pendingDeletes.current.length) return;
+                  notify(toggled.purchased ? `Picked ${toggled.name}` : `Unpicked ${toggled.name}`, () => {
+                    const undone = dispatch(undoToggle(toggled));
+                    notify(undone ? `Restored ${toggled.name}` : "This item has changed.");
+                  });
+                }}
                 onQuantity={(id, delta) => dispatch(changeQuantity(id, delta))}
                 onEdit={setEditor}
                 onDelete={remove}
@@ -94,6 +128,17 @@ export default function PlanScreen({ listId = DEFAULT_LIST_ID }: { listId?: stri
           />
           <Snackbar message={message} onDismiss={dismiss} />
           <View style={styles.footer}>
+            {onModeChange && <AppButton
+              variant="secondary"
+              label={mode === "shop" ? "Back to plan" : list.activeSessionId ? "Resume shopping" : "Start shopping"}
+              disabled={mode === "plan" && items.length === 0}
+              onPress={() => {
+                if (mode === "shop") { onModeChange("plan"); return; }
+                const result = dispatch(startShopping(listId));
+                if (result.ok) onModeChange("shop");
+                else notify(result.error);
+              }}
+            />}
             <AppButton label="Add item" onPress={() => setEditor("new")} />
           </View>
           <ItemSheet
@@ -102,6 +147,8 @@ export default function PlanScreen({ listId = DEFAULT_LIST_ID }: { listId?: stri
             submitLabel={editing ? "Save changes" : "Add to list"}
             initialName={editing?.name ?? ""}
             initialQuantity={String(editing?.quantity ?? 1)}
+            showCategories
+            initialCategoryId={editing?.categoryId}
             onSubmit={save}
             onClose={() => setEditor(null)}
           />
