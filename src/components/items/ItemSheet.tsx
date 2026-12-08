@@ -3,10 +3,14 @@ import {
   KeyboardAvoidingView,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
+import { categorySelectors } from "../../features/categories/categoriesSlice";
+import { suggestNames } from "../../features/categories/categorySuggestions";
+import { useAppSelector } from "../../store/hook";
 import { useTheme } from "../../design/ThemeProvider";
 import { BORDER_WIDTH, radius, spacing } from "../../design/tokens";
 import type {
@@ -23,6 +27,8 @@ interface ItemSheetProps {
   submitLabel: string;
   initialName: string;
   initialQuantity: string;
+  showCategories?: boolean;
+  initialCategoryId?: string;
   onSubmit: (input: ItemInput) => CommandResult;
   onClose: () => void;
 }
@@ -43,18 +49,33 @@ function ItemSheetForm({
   submitLabel,
   initialName,
   initialQuantity,
+  showCategories,
+  initialCategoryId,
   onSubmit,
   onClose,
 }: ItemSheetProps) {
   const { colors } = useTheme();
+  const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const quantityRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [name, setName] = useState(initialName);
   const [quantity, setQuantity] = useState(initialQuantity);
+  const categories = useAppSelector(categorySelectors.selectAll);
+  const [categoryId, setCategoryId] = useState<string>();
+  const [choosingCategory, setChoosingCategory] = useState(false);
   const [error, setError] = useState<FieldError | null>(null);
 
-  const submit = () => {
-    const result = onSubmit({ name, quantity });
+  const submit = (addAnother = false) => {
+    const result = onSubmit({ name, quantity, categoryId });
     if (result.ok) {
+      if (addAnother) {
+        setName("");
+        setQuantity("1");
+        setCategoryId(undefined);
+        setChoosingCategory(false);
+        setError(null);
+        nameRef.current?.focus();
+        return;
+      }
       onClose();
       return;
     }
@@ -80,6 +101,7 @@ function ItemSheetForm({
             { backgroundColor: colors.background, borderColor: colors.text },
           ]}
         >
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.fields}>
           <AppText variant="title" accessibilityRole="header">
             {title}
           </AppText>
@@ -88,6 +110,7 @@ function ItemSheetForm({
             value={name}
             onChangeText={setName}
             error={error?.field === "name" ? error.message : null}
+            inputRef={nameRef}
             autoFocus
             returnKeyType="next"
             onSubmitEditing={() => quantityRef.current?.focus()}
@@ -100,21 +123,39 @@ function ItemSheetForm({
             inputRef={quantityRef}
             keyboardType="number-pad"
             returnKeyType="done"
-            onSubmitEditing={submit}
+            onSubmitEditing={() => submit()}
           />
+          {showCategories && suggestNames(name).map((suggestion) => (
+            <AppButton key={suggestion} label={suggestion} variant="secondary" onPress={() => setName(suggestion)} />
+          ))}
+          {showCategories && <AppButton
+            label={categories.find((category) => category.id === (categoryId ?? initialCategoryId))?.name ?? "Choose category"}
+            variant="secondary"
+            onPress={() => setChoosingCategory(!choosingCategory)}
+          />}
+          {showCategories && choosingCategory && categories.map((category) => (
+            <AppButton key={category.id} label={category.name} variant="secondary" onPress={() => {
+              setCategoryId(category.id);
+              setChoosingCategory(false);
+            }} />
+          ))}
           {error && !error.field ? (
             <AppText variant="label" style={{ color: colors.danger }}>
               {error.message}
             </AppText>
           ) : null}
+          </ScrollView>
           <View style={styles.actions}>
             <View style={styles.action}>
               <AppButton label="Cancel" variant="secondary" onPress={onClose} />
             </View>
             <View style={styles.action}>
-              <AppButton label={submitLabel} onPress={submit} />
+              <AppButton label={submitLabel} onPress={() => submit()} />
             </View>
           </View>
+          {showCategories && !initialCategoryId && (
+            <AppButton label="Add another" variant="secondary" onPress={() => submit(true)} />
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -129,9 +170,11 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.xl,
     borderWidth: BORDER_WIDTH,
     borderBottomWidth: 0,
+    maxHeight: "90%",
     padding: spacing.xl,
     gap: spacing.lg,
   },
+  fields: { gap: spacing.md },
   actions: { flexDirection: "row", gap: spacing.md },
   action: { flex: 1 },
 });

@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react-native";
+import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTheme } from "../../design/ThemeProvider";
@@ -11,6 +12,7 @@ import { QuantityStepper } from "./QuantityStepper";
 
 interface ShoppingItemRowProps {
   item: ShoppingItem;
+  swipe?: boolean;
   onToggle: (id: string) => void;
   onQuantity: (id: string, delta: number) => void;
   onEdit: (item: ShoppingItem) => void;
@@ -19,13 +21,14 @@ interface ShoppingItemRowProps {
 
 function ShoppingItemRowBase({
   item,
+  swipe = false,
   onToggle,
   onQuantity,
   onEdit,
   onDelete,
 }: ShoppingItemRowProps) {
   const { colors } = useTheme();
-  return (
+  const row = (
     <View
       style={[
         styles.row,
@@ -65,6 +68,16 @@ function ShoppingItemRowBase({
       />
     </View>
   );
+  if (!swipe) return row;
+  return (
+    <Swipeable overshootRight={false} renderRightActions={() => (
+      <View style={styles.swipeAction} importantForAccessibility="no-hide-descendants">
+        <IconButton icon={Trash2} label={`Remove ${item.name}`} color={colors.danger} onPress={() => onDelete(item)} />
+      </View>
+    )}>
+      {row}
+    </Swipeable>
+  );
 }
 
 export const ShoppingItemRow = memo(ShoppingItemRowBase);
@@ -78,6 +91,7 @@ const styles = StyleSheet.create({
     paddingRight: spacing.xs,
     marginBottom: spacing.sm,
   },
+  swipeAction: { justifyContent: "center", paddingHorizontal: spacing.sm },
   middle: { flex: 1, paddingVertical: spacing.xs },
   struck: { textDecorationLine: "line-through" },
 });
