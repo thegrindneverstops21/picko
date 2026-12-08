@@ -4,6 +4,9 @@ import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SaveErrorBanner } from "../components/feedback/SaveErrorBanner";
+import { PickBasket } from "../components/items/PickBasket";
+import { PickDock } from "../components/ui/PickDock";
+import { selectSuggestions } from "../features/trips/pickAgain";
 import { ProgressHeader } from "../components/items/ProgressHeader";
 import { AppButton } from "../components/ui/AppButton";
 import { AppInput } from "../components/ui/AppInput";
@@ -30,9 +33,11 @@ const icons = {
 function ListCard({
   list,
   onEdit,
+  featured,
 }: {
   list: ShoppingList;
   onEdit: () => void;
+  featured?: boolean;
 }) {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -61,7 +66,10 @@ function ListCard({
       ]}
     >
       <Icon color={colors.text} size={24} />
-      <ProgressHeader title={list.name} {...progress} />
+      {featured ? <>
+        <AppText variant="title" accessibilityRole="header">{list.name}</AppText>
+        <PickBasket picked={progress.purchased} total={progress.total} />
+      </> : <ProgressHeader title={list.name} {...progress} />}
       <AppButton label={`Plan ${list.name}`} onPress={() => open("plan")} />
       {list.activeSessionId && (
         <AppButton label={`Resume ${list.name}`} onPress={() => open("shop")} />
@@ -75,10 +83,11 @@ function ListCard({
   );
 }
 
-export default function HomeScreen() {
+export default function HomeScreen({ listsOnly = false }: { listsOnly?: boolean }) {
   const { colors } = useTheme();
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const suggestions = useAppSelector(selectSuggestions);
   const lists = useAppSelector(listSelectors.selectAll);
   const activeId = useAppSelector((state) => state.lists.activeListId);
   const active = lists.find((list) => list.id === activeId);
@@ -109,7 +118,7 @@ export default function HomeScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <AppText variant="display" accessibilityRole="header">
-          Picko
+          {listsOnly ? "Lists" : "Picko"}
         </AppText>
         {draft ? (
           <View style={styles.form}>
@@ -196,7 +205,12 @@ export default function HomeScreen() {
               variant="secondary"
               onPress={() => router.push("/categories")}
             />
-            {active && <ListCard list={active} onEdit={() => edit(active)} />}
+            {!listsOnly && <>
+              <AppButton label="Templates" variant="secondary" onPress={() => router.push("/templates")} />
+              <AppButton label="Pick Again" variant="secondary" onPress={() => router.push("/pick-again")} />
+              {suggestions.length > 0 && <AppText secondary>{suggestions.slice(0, 3).map((item) => item.name).join(" ? ")}</AppText>}
+            </>}
+            {active && <ListCard list={active} featured={!listsOnly} onEdit={() => edit(active)} />}
             {lists
               .filter((list) => list.id !== activeId)
               .map((list) => (
@@ -205,6 +219,11 @@ export default function HomeScreen() {
           </>
         )}
       </ScrollView>
+      {!draft && <PickDock>
+        <AppButton label="Home" variant={listsOnly ? "secondary" : "primary"} onPress={() => router.dismissTo("/")} />
+        <AppButton label="Lists" variant={listsOnly ? "primary" : "secondary"} onPress={() => router.navigate("/lists")} />
+        <AppButton label="History" variant="secondary" onPress={() => router.navigate("/history")} />
+      </PickDock>}
     </SafeAreaView>
   );
 }
