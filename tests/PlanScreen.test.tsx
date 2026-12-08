@@ -23,13 +23,15 @@ it("adds, edits, checks, deletes and restores a row through the real store", asy
   const { store, persistence } = createAppStore(adapter);
   await hydrateStore(store.dispatch, adapter);
 
+  const onModeChange = jest.fn();
+  const onTripFinished = jest.fn();
   const view = (mode: "plan" | "shop") => (
     <Provider store={store}>
       <SafeAreaProvider initialMetrics={{
         frame: { x: 0, y: 0, width: 360, height: 800 },
         insets: { top: 0, right: 0, bottom: 0, left: 0 },
       }}>
-        <ThemeProvider><PlanScreen mode={mode} /></ThemeProvider>
+        <ThemeProvider><PlanScreen mode={mode} onModeChange={onModeChange} onTripFinished={onTripFinished} /></ThemeProvider>
       </SafeAreaProvider>
     </Provider>
   );
@@ -44,6 +46,14 @@ it("adds, edits, checks, deletes and restores a row through the real store", asy
   await press("Edit Milk");
   await fireEvent.changeText(screen.getByLabelText("Item name"), "Oat milk");
   await press("Save changes");
+  await press("Search and filters");
+  await fireEvent.changeText(screen.getByLabelText("Search items"), "unmatched");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.getByRole("progressbar")).toHaveAccessibleName(/0 of 1/);
+  await press("Clear filters");
+  await press("Hide filters");
+  await press("Start shopping");
+  expect(onModeChange).toHaveBeenCalledWith("shop");
   const checkbox = () => screen.getByRole("checkbox", { name: "Oat milk, quantity 2" });
   await fireEvent.press(checkbox());
   expect(checkbox()).toBeChecked();
@@ -59,6 +69,11 @@ it("adds, edits, checks, deletes and restores a row through the real store", asy
   expect(checkbox()).not.toBeChecked();
   await press("Undo");
   expect(checkbox()).toBeChecked();
+
+  await press("Finish shopping");
+  expect(onTripFinished).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Finish shopping" })).toBeDisabled();
+  expect(store.getState().trips).toHaveLength(1);
 
   await persistence.flush();
   const reopened = createAppStore(adapter);
