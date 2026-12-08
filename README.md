@@ -48,4 +48,13 @@ Install the resulting APK on Android. With Metro stopped and airplane mode on, o
 - **Plan** opens the item editor and category groups. **Start shopping** opens Shop, which shows picked entries in a separate section. Home can resume an active session.
 - Picko suggests names and categories from a small offline dictionary. Choose a category to correct a match. Manage custom categories from Home. Deleting a custom category moves its items to Other.
 - Matching unchecked items in the same list and category combine, up to 999. Checked items stay separate. Swipe left to reveal a delete button, or use the visible trash icon.
-- The Sprint 2 flow was tried on an Android phone through Expo Go. Standalone APK and final device checks are deferred. Trip completion and history are later sprint work.
+- The Sprint 2 flow was tried on an Android phone through Expo Go. Standalone APK and final device checks are deferred.
+
+
+## Finish and reuse trips
+
+In Shop, tap **Finish shopping**. A partial trip asks for confirmation. History keeps the picked states and category names recorded at finish, even if the original list is edited or deleted. From the completion screen, keep the live list, reset its checkboxes, carry remaining items forward, or create a fresh unchecked copy.
+
+Open **Templates** for an independent starter list. **Pick Again** uses picked items from saved trips. Favourite products there, select a target list, and add suggestions that are not already unchecked on that list. Search, category and status filters in Plan and Shop leave the overall progress count intact.
+
+History and favourites are stored locally in the same snapshot as lists. History grows with completed trips, and this version does not automatically remove older trips.

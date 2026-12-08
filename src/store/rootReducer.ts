@@ -6,12 +6,18 @@ import listsReducer from "../features/lists/listsSlice";
 import preferencesReducer from "../features/preferences/preferencesSlice";
 import { hydrated } from "../persistence/action";
 
+import tripsReducer from "../features/trips/tripsSlice";
+
+import { favouritesReducer } from "../features/trips/pickAgain";
+
 const combined = combineReducers({
   app: appReducer,
   categories: categoriesReducer,
   preferences: preferencesReducer,
   lists: listsReducer,
   items: itemsReducer,
+  trips: tripsReducer,
+  favourites: favouritesReducer,
 });
 
 export type RootState = ReturnType<typeof combined>;
