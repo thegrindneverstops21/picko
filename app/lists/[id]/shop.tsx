@@ -9,6 +9,9 @@ export default function ListRoute() {
       key={id}
       listId={id ?? ""}
       mode="shop"
+      onTripFinished={(tripId) => router.replace({
+        pathname: "/history/[id]", params: { id: tripId, completed: "1" },
+      })}
       onHome={() => router.dismissTo("/")}
       onModeChange={(next) => {
         const target = {
