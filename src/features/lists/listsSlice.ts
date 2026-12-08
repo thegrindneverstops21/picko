@@ -1,4 +1,4 @@
-import { createEntityAdapter, createSlice, type EntityState } from '@reduxjs/toolkit';
+import { createEntityAdapter, createSlice, type EntityState, type PayloadAction } from '@reduxjs/toolkit';
 
 export interface ShoppingList {
   id: string;
@@ -8,6 +8,7 @@ export interface ShoppingList {
   createdAt: string;
   updatedAt: string;
   activeSessionId: string | null;
+  sessionStartedAt?: string;
 }
 
 export type ListsState = EntityState<ShoppingList, string> & { activeListId: string };
@@ -34,7 +35,27 @@ export function buildListsState(lists: readonly ShoppingList[], activeListId: st
 const listsSlice = createSlice({
   name: 'lists',
   initialState: buildListsState([DEFAULT_LIST], DEFAULT_LIST_ID),
-  reducers: {},
+  reducers: {
+    listCreated(state, { payload }: PayloadAction<ShoppingList>) {
+      listsAdapter.addOne(state, payload);
+      state.activeListId = payload.id;
+    },
+    listUpdated(state, { payload }: PayloadAction<ShoppingList>) {
+      listsAdapter.setOne(state, payload);
+    },
+    listOpened(state, { payload }: PayloadAction<string>) {
+      if (state.entities[payload]) state.activeListId = payload;
+    },
+    listDeleted(state, { payload }: PayloadAction<string>) {
+      listsAdapter.removeOne(state, payload);
+      if (!state.entities[state.activeListId]) {
+        state.activeListId = state.ids[0];
+      }
+    },
+  },
 });
+
+export const { listCreated, listUpdated, listOpened, listDeleted } = listsSlice.actions;
+export const listSelectors = listsAdapter.getSelectors((state: { lists: ListsState }) => state.lists);
 
 export default listsSlice.reducer;
