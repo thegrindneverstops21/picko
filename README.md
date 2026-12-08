@@ -11,7 +11,7 @@ npm ci
 npx expo start --android
 ```
 
-Expo Router opens the default list from `app/index.tsx`. The screen reads normalized Redux Toolkit entities through selectors and sends input through typed commands. AsyncStorage saves versioned snapshots under `picko:state` after hydration. Writes are serialized and retried through the save banner. Closing the app abruptly before a write finishes can lose the latest change. Corrupt data requires explicit recovery, and newer-format data is preserved.
+Expo Router opens Home from `app/index.tsx`. The screen reads normalized Redux Toolkit entities through selectors and sends input through typed commands. AsyncStorage saves versioned snapshots under `picko:state` after hydration. Writes are serialized and retried through the save banner. Closing the app abruptly before a write finishes can lose the latest change. Corrupt data requires explicit recovery, and newer-format data is preserved.
 
 ## Use the list
 
@@ -42,4 +42,10 @@ npx eas-cli@latest build --platform android --profile preview
 
 Install the resulting APK on Android. With Metro stopped and airplane mode on, open the app and exercise add, edit, quantity, check, delete and undo. Force-stop and relaunch to confirm the latest saved data returns. Check that the keyboard leaves the sheet controls reachable and that TalkBack announces the controls and checkbox state.
 
-This Sprint 2 build covers the default list. Multiple lists, categories, shopping modes and trip history are later gates.
+## Multiple lists and shopping
+
+- Home shows the last opened list first. **Create list** adds a list, and **Manage** lets you change its name, accent or icon, or confirm deletion. Keep at least one list.
+- **Plan** opens the item editor and category groups. **Start shopping** opens Shop, which shows picked entries in a separate section. Home can resume an active session.
+- Picko suggests names and categories from a small offline dictionary. Choose a category to correct a match. Manage custom categories from Home. Deleting a custom category moves its items to Other.
+- Matching unchecked items in the same list and category combine, up to 999. Checked items stay separate. Swipe left to reveal a delete button, or use the visible trash icon.
+- The Sprint 2 flow was tried on an Android phone through Expo Go. Standalone APK and final device checks are deferred. Trip completion and history are later sprint work.
