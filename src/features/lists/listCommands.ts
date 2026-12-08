@@ -75,8 +75,11 @@ export const startShopping =
     const state = getState();
     const list = state.lists.entities[id];
     if (!list) return { ok: false, error: "This list no longer exists." };
-    if (!selectItemsByList(state, id).length)
+    const items = selectItemsByList(state, id);
+    if (!items.length)
       return { ok: false, error: "Add an item before shopping." };
+    if (!list.activeSessionId && items.every((item) => item.purchased))
+      return { ok: false, error: "Review your checked items or reset them before starting." };
     if (!list.activeSessionId) {
       const startedAt = nowIso();
       dispatch(

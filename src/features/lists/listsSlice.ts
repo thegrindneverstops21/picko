@@ -1,4 +1,6 @@
-import { createEntityAdapter, createSlice, type EntityState, type PayloadAction } from '@reduxjs/toolkit';
+import { createEntityAdapter, createSlice, type EntityState, type PayloadAction, createAction } from '@reduxjs/toolkit';
+
+import { tripFinished } from "../trips/tripsSlice";
 
 export interface ShoppingList {
   id: string;
@@ -10,6 +12,11 @@ export interface ShoppingList {
   activeSessionId: string | null;
   sessionStartedAt?: string;
 }
+
+export const listCopied = createAction<{
+  list: ShoppingList;
+  items: import("../items/itemsSlice").ShoppingItem[];
+}>("lists/copied");
 
 export type ListsState = EntityState<ShoppingList, string> & { activeListId: string };
 
@@ -52,6 +59,19 @@ const listsSlice = createSlice({
         state.activeListId = state.ids[0];
       }
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(listCopied, (state, { payload }) => {
+      listsAdapter.addOne(state, payload.list);
+      state.activeListId = payload.list.id;
+    });
+    builder.addCase(tripFinished, (state, { payload }) => {
+      const list = state.entities[payload.sourceListId];
+      if (list?.activeSessionId !== payload.id) return;
+      list.activeSessionId = null;
+      delete list.sessionStartedAt;
+      list.updatedAt = payload.completedAt;
+    });
   },
 });
 
