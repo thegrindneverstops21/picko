@@ -55,7 +55,12 @@ function sanitizeCategories(raw: unknown): CategoriesState {
   const custom = entitiesOf(raw)
     .filter(isCategory)
     .filter((category) => category.isCustom);
-  return buildCategoriesState([...DEFAULT_CATEGORIES, ...custom]);
+  const categories = [...DEFAULT_CATEGORIES, ...custom];
+  const overrides = isRecord(raw) && isRecord(raw.overrides)
+    ? Object.fromEntries(Object.entries(raw.overrides).filter(([key, id]) =>
+      key.startsWith("item:") && categories.some((category) => category.id === id)))
+    : {};
+  return buildCategoriesState(categories, overrides as Record<string, string>);
 }
 
 const booleanOr = (value: unknown, fallback: boolean): boolean =>
@@ -102,10 +107,10 @@ function sanitizeLists(raw: unknown): ListsState {
   entitiesOf(raw)
     .filter(isShoppingList)
     .forEach((list) => byId.set(list.id, list));
-  if (!byId.has(DEFAULT_LIST_ID)) byId.set(DEFAULT_LIST_ID, DEFAULT_LIST);
+  if (byId.size === 0) byId.set(DEFAULT_LIST_ID, DEFAULT_LIST);
   const stored = isRecord(raw) ? raw.activeListId : undefined;
   const activeListId =
-    typeof stored === "string" && byId.has(stored) ? stored : DEFAULT_LIST_ID;
+    typeof stored === "string" && byId.has(stored) ? stored : (byId.keys().next().value ?? DEFAULT_LIST_ID);
   return buildListsState([...byId.values()], activeListId);
 }
 
